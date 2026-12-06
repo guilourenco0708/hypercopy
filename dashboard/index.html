@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HyperCopy · Dashboard</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%2350f2d0'/><stop offset='1' stop-color='%238b6cff'/></linearGradient></defs><circle cx='16' cy='16' r='14' fill='url(%23g)'/></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+
+  <div class="shell">
+    <!-- Barra superior -->
+    <header class="topbar glass">
+      <div class="brand">
+        <div class="logo"></div>
+        <div>
+          <div class="brand-name">HyperCopy</div>
+          <div class="brand-sub">Copy-trading dos melhores traders da Hyperliquid</div>
+        </div>
+      </div>
+      <div class="status-group">
+        <span class="pill" id="modePill">—</span>
+        <span class="pill status" id="statusPill"><i class="dot"></i><span>A ligar…</span></span>
+        <span class="muted small" id="lastTick"></span>
+      </div>
+      <div class="actions">
+        <button class="btn" id="btnRefresh" title="Voltar a escolher os melhores traders agora">
+          <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg>
+          Atualizar líderes
+        </button>
+        <button class="btn primary" id="btnToggle">
+          <svg viewBox="0 0 24 24" id="toggleIcon"><path d="M9 6v12M15 6v12"/></svg>
+          <span>Pausar</span>
+        </button>
+        <button class="btn danger" id="btnClose" title="Fecha todas as posições e pausa o bot">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          Fechar tudo
+        </button>
+      </div>
+    </header>
+
+    <div class="banner glass" id="banner" hidden></div>
+
+    <!-- KPIs + gráfico -->
+    <section class="hero">
+      <article class="glass card equity-card">
+        <div class="card-head">
+          <div>
+            <div class="label">Capital da conta</div>
+            <div class="big" id="equity">—</div>
+            <div class="delta" id="pnlTotal">—</div>
+          </div>
+          <div class="seg" id="range">
+            <button data-r="3600">1h</button>
+            <button data-r="86400" class="on">24h</button>
+            <button data-r="604800">7d</button>
+            <button data-r="0">Tudo</button>
+          </div>
+        </div>
+        <div class="chart" id="chart">
+          <svg id="chartSvg" preserveAspectRatio="none"></svg>
+          <div class="chart-tip" id="chartTip" hidden></div>
+          <div class="chart-empty muted" id="chartEmpty">O gráfico aparece após alguns minutos de funcionamento.</div>
+        </div>
+      </article>
+
+      <div class="kpis">
+        <article class="glass card kpi">
+          <div class="label">PnL hoje</div>
+          <div class="kpi-val" id="pnlDay">—</div>
+          <div class="muted small">desde as 00:00 UTC</div>
+        </article>
+        <article class="glass card kpi">
+          <div class="label">Alavancagem</div>
+          <div class="kpi-val" id="lev">—</div>
+          <div class="meter"><i id="levBar"></i></div>
+          <div class="muted small" id="levCap">—</div>
+        </article>
+        <article class="glass card kpi">
+          <div class="label">Posições abertas</div>
+          <div class="kpi-val" id="posCount">—</div>
+          <div class="muted small" id="grossExp">—</div>
+        </article>
+        <article class="glass card kpi">
+          <div class="label">Traders seguidos</div>
+          <div class="kpi-val" id="leaderCount">—</div>
+          <div class="muted small" id="leadersUpd">—</div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Posições -->
+    <section class="glass card">
+      <div class="section-head">
+        <div>
+          <h2>As minhas posições</h2>
+          <p class="muted small">A barra mostra quanto da posição-alvo (média ponderada dos líderes) já está aberta.</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr><th>Ativo</th><th>Lado</th><th class="r">Valor</th><th class="r">Entrada</th><th class="r">Preço</th><th class="r">PnL</th><th>Alvo</th></tr>
+          </thead>
+          <tbody id="posBody"></tbody>
+        </table>
+        <div class="empty muted" id="posEmpty" hidden>Sem posições. O bot abre posições quando os líderes as tiverem.</div>
+      </div>
+    </section>
+
+    <!-- Líderes -->
+    <section>
+      <div class="section-head outside">
+        <div>
+          <h2>Traders seguidos</h2>
+          <p class="muted small">Escolhidos do leaderboard por consistência (ROI semana / mês / total), capital e rotação copiável.</p>
+        </div>
+      </div>
+      <div class="leaders" id="leaders"></div>
+    </section>
+
+    <!-- Atividade -->
+    <section class="glass card">
+      <div class="section-head">
+        <h2>Atividade</h2>
+        <div class="seg" id="feedTabs">
+          <button data-f="trades" class="on">Ordens</button>
+          <button data-f="events">Eventos</button>
+        </div>
+      </div>
+      <ul class="feed" id="feed"></ul>
+    </section>
+
+    <footer class="muted small foot">
+      Não é aconselhamento financeiro. Copiar traders não garante lucros: desempenho passado não prevê o futuro e
+      perps alavancados podem perder todo o capital. Começa em modo <b>paper</b>.
+    </footer>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-bg" id="modal" hidden>
+    <div class="modal glass">
+      <h3 id="modalTitle"></h3>
+      <p class="muted" id="modalText"></p>
+      <input id="modalInput" type="password" placeholder="Token do dashboard" hidden />
+      <div class="modal-actions">
+        <button class="btn" id="modalCancel">Cancelar</button>
+        <button class="btn primary" id="modalOk">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
