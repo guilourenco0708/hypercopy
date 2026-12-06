@@ -1,0 +1,6 @@
+hyperliquid-python-sdk>=0.9
+eth-account>=0.10
+fastapi>=0.110
+uvicorn>=0.29
+requests>=2.31
+python-dotenv>=1.0
