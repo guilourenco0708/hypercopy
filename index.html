@@ -2,10 +2,204 @@
 <html lang="pt">
 <head>
   <meta charset="utf-8" />
-  <title>HyperCopy · Demo</title>
-  <meta http-equiv="refresh" content="0; url=dashboard/?demo=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HyperCopy · Hyperliquid ao vivo</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%2350f2d0'/><stop offset='1' stop-color='%238b6cff'/></linearGradient></defs><circle cx='16' cy='16' r='14' fill='url(%23g)'/></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="dashboard/style.css" />
+  <link rel="stylesheet" href="live.css" />
 </head>
 <body>
-  <p>A abrir a demo do dashboard… <a href="dashboard/?demo=1">Clica aqui</a> se não abrir sozinha.</p>
+  <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+
+  <div class="shell">
+    <header class="topbar glass">
+      <div class="brand">
+        <div class="logo"></div>
+        <div>
+          <div class="brand-name">HyperCopy</div>
+          <div class="brand-sub">Dados reais da Hyperliquid · traders reais · copy-trading simulado</div>
+        </div>
+      </div>
+      <nav class="tabs" id="tabs" role="tablist">
+        <button data-tab="markets" class="on" role="tab">Mercados</button>
+        <button data-tab="traders" role="tab">Traders</button>
+        <button data-tab="copy" role="tab">Copy bot</button>
+      </nav>
+      <div class="status-group">
+        <span class="pill status" id="statusPill"><i class="dot"></i><span>A ligar…</span></span>
+        <span class="muted small" id="lastTick"></span>
+      </div>
+    </header>
+
+    <div class="banner glass err" id="banner" hidden></div>
+
+    <!-- ============================ MERCADOS ============================ -->
+    <section id="view-markets" class="view">
+      <div class="tiles" id="tiles"></div>
+
+      <article class="glass card">
+        <div class="card-head">
+          <div class="coin-head">
+            <span class="coin-ico big-ico" id="selIco"></span>
+            <div>
+              <div class="label" id="selType">—</div>
+              <div class="sel-name"><span id="selName">—</span> <button class="star" id="selStar" title="Favorito">☆</button></div>
+            </div>
+            <div>
+              <div class="big" id="selPx">—</div>
+              <div class="delta" id="selChg">—</div>
+            </div>
+          </div>
+          <div class="seg" id="intervals">
+            <button data-i="5m">5m</button>
+            <button data-i="15m">15m</button>
+            <button data-i="1h" class="on">1h</button>
+            <button data-i="4h">4h</button>
+            <button data-i="1d">1D</button>
+          </div>
+        </div>
+        <div class="sel-stats" id="selStats"></div>
+        <div class="chart tall" id="candleWrap">
+          <svg id="candleSvg" preserveAspectRatio="none"></svg>
+          <div class="chart-tip" id="candleTip" hidden></div>
+          <div class="chart-empty muted" id="candleEmpty">A carregar velas…</div>
+        </div>
+        <div class="who" id="selWho"></div>
+      </article>
+
+      <article class="glass card">
+        <div class="section-head">
+          <div>
+            <h2>Todas as moedas</h2>
+            <p class="muted small" id="mktCount">—</p>
+          </div>
+          <div class="mkt-tools">
+            <div class="search">
+              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+              <input id="search" type="search" placeholder="Pesquisar moeda (BTC, SOL, PURR…)" autocomplete="off" />
+            </div>
+            <div class="seg" id="mktFilter">
+              <button data-f="all" class="on">Todas</button>
+              <button data-f="perp">Perps</button>
+              <button data-f="spot">Spot</button>
+              <button data-f="fav">★</button>
+            </div>
+          </div>
+        </div>
+        <div class="table-wrap mkt-wrap">
+          <table class="table mkt">
+            <thead>
+              <tr>
+                <th></th>
+                <th data-s="name" class="sortable">Moeda</th>
+                <th data-s="px" class="sortable r">Preço</th>
+                <th data-s="chg" class="sortable r">24h</th>
+                <th data-s="vol" class="sortable r on">Volume 24h</th>
+                <th data-s="oi" class="sortable r">Open interest</th>
+                <th data-s="funding" class="sortable r">Funding 1h</th>
+              </tr>
+            </thead>
+            <tbody id="mktBody"></tbody>
+          </table>
+          <div class="empty muted" id="mktEmpty" hidden>Nenhuma moeda encontrada.</div>
+        </div>
+      </article>
+    </section>
+
+    <!-- ============================ TRADERS ============================ -->
+    <section id="view-traders" class="view" hidden>
+      <article class="glass card">
+        <div class="section-head">
+          <div>
+            <h2>Consenso dos traders seguidos</h2>
+            <p class="muted small">Exposição média ponderada por moeda (em % do capital de cada trader). Verde = long, vermelho = short.</p>
+          </div>
+        </div>
+        <div class="consensus" id="consensus"></div>
+      </article>
+
+      <div class="section-head outside">
+        <div>
+          <h2>Traders seguidos</h2>
+          <p class="muted small" id="lbInfo">A ler o leaderboard…</p>
+        </div>
+        <div class="add-addr">
+          <input id="addAddr" type="text" placeholder="Seguir uma carteira: 0x…" spellcheck="false" />
+          <button class="btn" id="addBtn">Seguir</button>
+        </div>
+      </div>
+      <div class="leaders wide" id="leaders"></div>
+    </section>
+
+    <!-- ============================ COPY BOT ============================ -->
+    <section id="view-copy" class="view" hidden>
+      <div class="banner glass info">
+        Simulação ao vivo: o bot copia as posições <b>reais</b> dos traders seguidos com preços <b>reais</b>, mas as ordens são
+        simuladas neste browser (corre enquanto a página estiver aberta). Para ordens reais usa o bot Python do repositório.
+      </div>
+      <section class="hero">
+        <article class="glass card equity-card">
+          <div class="card-head">
+            <div>
+              <div class="label">Capital simulado</div>
+              <div class="big" id="cEquity">—</div>
+              <div class="delta" id="cPnl">—</div>
+            </div>
+            <div class="actions">
+              <button class="btn primary" id="cToggle"><span>Pausar</span></button>
+              <button class="btn danger" id="cReset">Recomeçar</button>
+            </div>
+          </div>
+          <div class="chart" id="eqWrap">
+            <svg id="eqSvg" preserveAspectRatio="none"></svg>
+            <div class="chart-tip" id="eqTip" hidden></div>
+            <div class="chart-empty muted" id="eqEmpty">O gráfico enche-se a cada minuto que a página está aberta.</div>
+          </div>
+        </article>
+        <div class="kpis">
+          <article class="glass card kpi"><div class="label">Alavancagem</div><div class="kpi-val" id="cLev">—</div><div class="meter"><i id="cLevBar"></i></div><div class="muted small">limite 3× · máx 35% por moeda</div></article>
+          <article class="glass card kpi"><div class="label">Posições</div><div class="kpi-val" id="cPos">—</div><div class="muted small" id="cGross">—</div></article>
+          <article class="glass card kpi"><div class="label">Taxas pagas</div><div class="kpi-val" id="cFees">—</div><div class="muted small">taker 0,045%</div></article>
+          <article class="glass card kpi"><div class="label">Ordens</div><div class="kpi-val" id="cTrades">—</div><div class="muted small" id="cSince">—</div></article>
+        </div>
+      </section>
+
+      <article class="glass card">
+        <div class="section-head"><div><h2>Posições do bot</h2><p class="muted small">A barra mostra quanto do alvo (média ponderada dos traders) já está aberto.</p></div></div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Moeda</th><th>Lado</th><th class="r">Valor</th><th class="r">Entrada</th><th class="r">Preço</th><th class="r">PnL</th><th>Alvo</th></tr></thead>
+            <tbody id="cBody"></tbody>
+          </table>
+          <div class="empty muted" id="cEmpty" hidden>Sem posições ainda.</div>
+        </div>
+      </article>
+
+      <article class="glass card">
+        <div class="section-head"><h2>Ordens simuladas</h2></div>
+        <ul class="feed" id="cFeed"></ul>
+      </article>
+    </section>
+
+    <footer class="muted small foot">
+      Dados ao vivo da API pública da Hyperliquid. Não é aconselhamento financeiro: copiar traders não garante lucros e perps
+      alavancados podem perder todo o capital. <a href="https://github.com/guilourenco0708/hypercopy" target="_blank" rel="noopener">Código no GitHub</a>
+    </footer>
+  </div>
+
+  <div class="modal-bg" id="modal" hidden>
+    <div class="modal glass">
+      <h3 id="modalTitle"></h3>
+      <p class="muted" id="modalText"></p>
+      <div class="modal-actions">
+        <button class="btn" id="modalCancel">Cancelar</button>
+        <button class="btn primary" id="modalOk">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="live.js"></script>
 </body>
 </html>
